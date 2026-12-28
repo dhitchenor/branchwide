@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="374 211 822 542" fill="none">
+  <defs><linearGradient id="flow" gradientUnits="userSpaceOnUse" x1="608" y1="0" x2="1190" y2="0"><stop offset="0.02" stop-color="#e8ecf6"/><stop offset="0.1" stop-color="#dbe6f8"/><stop offset="0.2" stop-color="#b9d7fa"/><stop offset="0.32" stop-color="#86c3fb"/><stop offset="0.46" stop-color="#5bb2fc"/><stop offset="0.62" stop-color="#41a3fd"/><stop offset="0.8" stop-color="#268ffd"/><stop offset="1" stop-color="#0b7afd"/></linearGradient></defs>
+  <g stroke="url(#flow)" stroke-width="38">
+    <path d="M606 473.5H636C692 473.5 714 440 740 383C767 323 796 277 856 277H906"/>
+    <path d="M606 482H906"/>
+    <path d="M606 490.5H636C692 490.5 714 524 740 581C767 641 796 687 856 687H906"/>
+    <path d="M1022 277H1114M1022 482H1114M1022 687H1114"/>
+    <g stroke-width="28"><circle cx="963" cy="277" r="50.5"/><circle cx="963" cy="482" r="50.5"/><circle cx="963" cy="687" r="50.5"/></g>
+  </g>
+  <path fill="url(#flow)" stroke="url(#flow)" stroke-width="4" stroke-linejoin="round" d="M1113 215L1192 277L1113 339ZM1113 420L1192 482L1113 544ZM1113 625L1192 687L1113 749Z"/>
+  <circle stroke="#e8ecf6" cx="493" cy="482" r="101" stroke-width="33"/>
+</svg>

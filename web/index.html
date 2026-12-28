@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}}</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <form id="open-form">
+    <label for="url">Repository</label>
+    <input id="url" aria-label="Repository" placeholder="https://codeberg.org/you/project.git" autocomplete="off" spellcheck="false" autofocus>
+    <button class="primary" id="open">Open</button>
+  </form>
+  <button type="button" id="menu-button" class="icon bars" popovertarget="menu" title="Menu">Menu</button>
+</header>
+<div id="menu" popover>
+  <button type="button" id="reload" disabled>Reload</button>
+  <button type="button" id="show-credentials">Credentials</button>
+  <button type="button" id="show-legal">Legal</button>
+  <button type="button" id="quit">Quit</button>
+  <hr>
+  <div class="theme">
+    <span id="theme-label">Theme</span>
+    <div class="tabs" role="group" aria-labelledby="theme-label">
+      <button type="button" data-theme="light">Light</button>
+      <button type="button" data-theme="dark">Dark</button>
+      <button type="button" data-theme="" title="Follow this computer's setting">Auto</button>
+    </div>
+  </div>
+</div>
+<div id="notice" role="alert" hidden></div>
+
+<p id="empty" class="hint">Open a repository to see its branches. Nothing is changed until you have previewed it and pressed “Commit and push”.</p>
+
+<div id="welcome">
+  <svg aria-hidden="true" viewBox="374 211 822 542" fill="none">
+    <defs><linearGradient id="flow" gradientUnits="userSpaceOnUse" x1="608" y1="0" x2="1190" y2="0"><stop offset="0.02" class="logo-start"/><stop offset="0.1" class="logo-near"/><stop offset="0.2" class="logo-mid"/><stop offset="0.32" class="logo-far"/><stop offset="0.46" stop-color="#5bb2fc"/><stop offset="0.62" stop-color="#41a3fd"/><stop offset="0.8" stop-color="#268ffd"/><stop offset="1" stop-color="#0b7afd"/></linearGradient></defs>
+    <g stroke="url(#flow)" stroke-width="38">
+      <path d="M606 473.5H636C692 473.5 714 440 740 383C767 323 796 277 856 277H906"/>
+      <path d="M606 482H906"/>
+      <path d="M606 490.5H636C692 490.5 714 524 740 581C767 641 796 687 856 687H906"/>
+      <path d="M1022 277H1114M1022 482H1114M1022 687H1114"/>
+      <g stroke-width="28"><circle cx="963" cy="277" r="50.5"/><circle cx="963" cy="482" r="50.5"/><circle cx="963" cy="687" r="50.5"/></g>
+    </g>
+    <path fill="url(#flow)" stroke="url(#flow)" stroke-width="4" stroke-linejoin="round" d="M1113 215L1192 277L1113 339ZM1113 420L1192 482L1113 544ZM1113 625L1192 687L1113 749Z"/>
+    <circle class="logo-ring" cx="493" cy="482" r="101" stroke-width="33"/>
+  </svg>
+  <h1>{{name}}</h1>
+</div>
+
+<main id="workspace" hidden>
+  <aside>
+    <div class="head"><h2>Branches</h2><span id="picked"></span></div>
+    <input id="branch-filter" placeholder="Filter branches" aria-label="Filter branches" autocomplete="off">
+    <div class="row"><button type="button" id="all">Tick all</button><button type="button" id="clear">Untick all</button></div>
+    <ul id="branches"></ul>
+  </aside>
+  <div id="content">
+    <section>
+      <div class="head">
+        <h2>Change</h2>
+        <div class="tabs" role="group" aria-label="How to choose what to change">
+          <button type="button" id="mode-lines" aria-pressed="true">Pick lines</button>
+          <button type="button" id="mode-search" aria-pressed="false">Search all files</button>
+        </div>
+      </div>
+      <div id="lines-mode">
+      <div class="fields">
+        <label>File<input id="path" list="files" autocomplete="off" spellcheck="false" placeholder="path/to/file"></label>
+        <datalist id="files"></datalist>
+        <label>as it is on:<select id="reference"></select></label>
+      </div>
+      <p class="hint" id="viewer-hint">Choose a file, then click each line to change. Double-clicking a word picks its line and fills in the old text.</p>
+      <div id="viewer" hidden></div>
+      <ul id="edits"></ul>
+      <fieldset>
+        <legend>On each ticked branch, change</legend>
+        <label><input type="radio" name="scope" value="same" checked> these same lines wherever they are, even if their line numbers differ</label>
+        <label><input type="radio" name="scope" value="line"> only these line numbers</label>
+        <label><input type="radio" name="scope" value="all"> everywhere the old text is in the file</label>
+      </fieldset>
+      <label class="check" id="need-all-option" hidden><input type="checkbox" id="need-all" checked> Leave a branch alone unless it has all of these</label>
+      </div>
+      <div id="search-mode" hidden>
+        <label>Search for<input id="search-find" class="code" autocomplete="off" spellcheck="false"></label>
+        <fieldset>
+          <legend>Then</legend>
+          <label><input type="radio" name="search-action" value="replace" checked> replace it</label>
+          <label><input type="radio" name="search-action" value="remove"> remove every line that contains it</label>
+        </fieldset>
+        <label id="search-replace-box">Replace with<input id="search-replace" class="code" autocomplete="off" spellcheck="false"></label>
+        <label>Only in these files (optional)<input id="search-files" class="code" autocomplete="off" spellcheck="false" placeholder="*.gradle, docs/, app/**/*.xml"></label>
+        <p class="hint">Looks through every text file on each ticked branch. Upper and lower case must match.</p>
+      </div>
+      <button class="primary" type="button" id="preview">Preview</button>
+    </section>
+
+    <section id="preview-section" hidden>
+      <h2 id="preview-title"></h2>
+      <div id="changes"></div>
+      <details id="skipped"><summary></summary><ul></ul></details>
+      <div id="commit-box">
+        <label>Commit message<textarea id="message" rows="2"></textarea></label>
+        <button class="primary" type="button" id="commit"></button>
+      </div>
+    </section>
+
+    <section id="results-section" hidden>
+      <h2>Result</h2>
+      <ul id="results"></ul>
+    </section>
+
+    <section id="squash-section" hidden>
+      <h2>Squash (optional)</h2>
+      <p class="hint">These branches end with a commit you pushed from here. You can fold it into the commit before it.</p>
+      <ul id="squashable"></ul>
+      <button type="button" id="squash">Squash into previous commit…</button>
+    </section>
+  </div>
+</main>
+
+<dialog id="credentials">
+  <form method="dialog"><h2>Credentials</h2><button class="icon close" title="Close">Close</button></form>
+  <p id="credentials-reason" class="error" hidden></p>
+  <p class="hint">Only what you enter here is used. Git settings, logins and SSH keys already on this computer are ignored.</p>
+  <h3>Name on commits</h3>
+  <form id="identity-form">
+    <div class="fields">
+      <label>Name<input id="name" autocomplete="off" required></label>
+      <label>Email<input id="email" type="email" autocomplete="off" required></label>
+    </div>
+    <button>Save name</button>
+  </form>
+  <h3>Logins</h3>
+  <ul id="saved"></ul>
+  <form id="credential-form">
+    <div class="fields">
+      <label>Type<select id="kind"><option value="https">HTTPS username and token</option><option value="ssh">SSH key</option></select></label>
+      <label>Host<input id="host" placeholder="codeberg.org" autocomplete="off" spellcheck="false" required></label>
+    </div>
+    <div class="fields" id="https-fields">
+      <label>Username<input id="username" autocomplete="off" spellcheck="false"></label>
+      <label>Access token<input id="token" type="password" autocomplete="new-password"></label>
+      <label>What the host runs<select id="service">
+        <option value="">Detect automatically</option>
+        <option value="github">GitHub</option>
+        <option value="gitlab">GitLab</option>
+        <option value="gitea">Gitea</option>
+        <option value="forgejo">Forgejo</option>
+      </select></label>
+    </div>
+    <p class="hint" id="service-hint"></p>
+    <details id="services">
+      <summary>What each host needs for deleting old runs</summary>
+      <ul></ul>
+    </details>
+    <div id="ssh-fields" hidden>
+      <label>Private key<textarea id="key" class="code" rows="5" spellcheck="false" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea></label>
+      <label>or load it from a file<input id="key-file" type="file"></label>
+      <label>Passphrase, if it has one<input id="passphrase" type="password" autocomplete="new-password"></label>
+    </div>
+    <p id="credential-error" class="error" role="alert" hidden></p>
+    <button class="primary">Add login</button>
+  </form>
+  <label class="check"><input type="checkbox" id="remember"> Remember logins on this computer</label>
+  <p class="hint" id="remember-hint"></p>
+</dialog>
+
+<dialog id="legal">
+  <form method="dialog"><h2>Legal</h2><button class="icon close" title="Close">Close</button></form>
+  <p>{{name}} is licensed under the MIT license. <a href="licenses/branchwide.txt" target="_blank">Read the license</a></p>
+  <p class="hint">It includes this open-source work by others:</p>
+  <ul>
+    <li><p><b>Inter</b>, the font for text. SIL Open Font License 1.1.</p>
+      <p><a href="https://rsms.me/inter/" target="_blank" rel="noreferrer">Get it from rsms.me/inter</a> · <a href="licenses/inter.txt" target="_blank">License</a></p></li>
+    <li><p><b>JetBrains Mono</b>, the font for code. SIL Open Font License 1.1.</p>
+      <p><a href="https://www.jetbrains.com/lp/mono/" target="_blank" rel="noreferrer">Get it from jetbrains.com/mono</a> · <a href="licenses/jetbrains-mono.txt" target="_blank">License</a></p></li>
+    <li><p><b>Lucide</b>, the icons (menu, arrow-left-to-line, plus and x). ISC License, and the MIT license for those from Feather.</p>
+      <p><a href="https://lucide.dev/icons/" target="_blank" rel="noreferrer">Get them from lucide.dev</a> · <a href="licenses/lucide.txt" target="_blank">License</a></p></li>
+    <li><p><b>Go</b>, the language and its standard library. BSD 3-Clause License.</p>
+      <p><a href="https://go.dev/" target="_blank" rel="noreferrer">Get it from go.dev</a> · <a href="licenses/go.txt" target="_blank">License</a></p></li>
+  </ul>
+</dialog>
+
+<dialog id="squash-dialog">
+  <h2>Squash into the previous commit?</h2>
+  <p>This rewrites the last two commits on each branch as one and force-pushes it. Anyone who has already pulled will need to reset their copy. A branch is left alone if someone else has pushed to it since.</p>
+  <ul id="squash-list"></ul>
+  <label class="check"><input type="checkbox" id="add-message"> Add my commit message below the previous one</label>
+  <div id="runs-option">
+    <label class="check"><input type="checkbox" id="delete-runs"> <span id="runs-label"></span></label>
+    <p class="hint" id="runs-hint"></p>
+  </div>
+  <div class="row end"><button type="button" id="squash-cancel">Cancel</button><button type="button" class="danger" id="squash-confirm">Squash and force-push</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
