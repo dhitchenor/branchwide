@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -97,7 +98,18 @@ func (a *App) session() (*session, error) {
 	return newSession(a.repoDir, a.configDir, a.tmp, a.remote, a.settings.credentialFor(a.remote))
 }
 
+// missingGit is shown on the page (starting from an icon means no terminal to read it in)
+func missingGit() string {
+	if _, err := exec.LookPath("git"); err != nil {
+		return "Git isn't installed, or can't be found. Install it from git-scm.com, then quit and start " + appName + " again."
+	}
+	return ""
+}
+
 func (a *App) Open(ctx context.Context, address string) error {
+	if problem := missingGit(); problem != "" {
+		return errors.New(problem)
+	}
 	remote, err := parseRemote(address)
 	if err != nil {
 		return err

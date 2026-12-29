@@ -880,3 +880,48 @@ func TestLegalFilesAreServed(t *testing.T) {
 		}
 	}
 }
+
+func TestRunningFile(t *testing.T) {
+	a := newApp(t, t.TempDir())
+	f := newRunningFile(a.configDir)
+	if got := f.find(); got != "" {
+		t.Fatal(got)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	web := NewServer(a, ln.Addr().String(), func() {})
+	web.mu.Lock() // as during a long push
+	srv := &http.Server{Handler: web}
+	go srv.Serve(ln)
+	if err := f.write(web.URL()); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(f.path); info.Mode().Perm() != 0o600 {
+		t.Error("others can read the token")
+	}
+	if got := f.find(); got != web.URL() {
+		t.Fatalf("%q", got)
+	}
+	old := buildID
+	buildID = "newer"
+	// The handler reads the same variable, so it is the server's answer that
+	// has to differ from what the file's reader expects.
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, old) }))
+	defer other.Close()
+	f.write(other.URL + "/#x")
+	if got := f.find(); got != "" {
+		t.Error("another build was reused")
+	}
+	buildID = old
+	f.write(web.URL())
+	f.remove("http://127.0.0.1:1/#someone-else")
+	if f.find() == "" {
+		t.Error("removed another copy's file")
+	}
+	srv.Close()
+	if got := f.find(); got != "" {
+		t.Error("a copy that has stopped was reused")
+	}
+}

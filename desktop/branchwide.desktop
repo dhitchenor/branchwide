@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Branchwide
+GenericName=Git Branch Editor
+Comment=Make the same change across many branches of a git repository
+Exec=branchwide
+Icon=branchwide
+Terminal=false
+StartupNotify=false
+Categories=Development;RevisionControl;
+Keywords=git;branch;commit;squash;

@@ -40,6 +40,29 @@ signed, so the first time:
   folder.
 - **Windows:** if SmartScreen appears, choose **More info**, then **Run anyway**.
 
+### Install
+
+Choose **Install** in the menu, or run `./branchwide -install`. This is for your
+user account only, needs no administrator rights, and doesn't download anything.
+
+| | Program | Launcher |
+|---|---|---|
+| Linux | `~/.local/bin/branchwide` | Applications menu, from `~/.local/share/applications` |
+| macOS | `~/Applications/Branchwide.app` | Launchpad and Finder |
+| Windows | `%LocalAppData%\Programs\branchwide` | Start menu |
+
+To update, install from the new version. To remove it, run `branchwide
+-uninstall`, which on Linux and macOS means the program at the path above. On
+Windows it is also under **Settings > Apps**. Your settings are kept.
+
+Starting it again while it is running opens the copy that's already there.
+
+For anyone packaging it, `desktop/` has the desktop entry and the icon as SVG,
+PNG, ICO and ICNS. The `.syso` files put the icon into the Windows program; run
+`go generate` after changing the ICO.
+
+### Publish
+
 To publish a release, push a tag:
 
     git tag 1.0.0
@@ -86,7 +109,7 @@ To publish a release, push a tag:
   Untick **Leave a branch alone unless it has all of these** to change what is
   there instead. Lines that already have the new text, or are already gone when
   you're removing them, don't count as lacking.
-- Only commits made with this tool can be squashed by this tool.
+- Only commits made with this tool can be squashed, by this tool.
 - Editing, pushing and squashing work with any git host. Only deleting CI runs
   depends on what the host runs. That is detected when a login is added, and
   can be chosen by hand next to the login under **Credentials**.

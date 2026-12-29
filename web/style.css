@@ -71,6 +71,7 @@ header label { font-weight: 600; }
 .theme { padding: .3rem .9rem .5rem; display: grid; gap: .35rem; }
 .theme span { font-size: .87rem; color: var(--muted); }
 .theme .tabs button { flex: 1; padding: .3rem 0; font-size: .87rem; }
+#notice.good { background: var(--new); }
 #notice { padding: .6rem 1rem; background: var(--old); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30dvh; overflow-y: auto; }
 #empty { margin: 0; padding: .6rem 1rem; max-width: none; }
 .closed { padding: 3rem 1rem; margin: auto; text-align: center; color: var(--muted); }

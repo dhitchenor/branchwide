@@ -49,7 +49,8 @@ async function api(name, body = {}) {
   return answer.data;
 }
 
-function notify(message) {
+function notify(message, good = false) {
+  $("notice").classList.toggle("good", good);
   $("notice").textContent = message || "";
   $("notice").hidden = !message;
 }
@@ -671,6 +672,14 @@ $("reload").addEventListener("click", () => {
 
 const themeButtons = document.querySelectorAll("#menu [data-theme]");
 
+$("install").addEventListener("click", () => {
+  $("menu").hidePopover();
+  return act($("install"), "Installing…", async () => {
+    notify(await api("install"), true);
+    $("install").hidden = true;
+  });
+});
+
 function drawTheme() {
   const current = document.documentElement.dataset.theme || "";
   for (const button of themeButtons) button.ariaPressed = String(button.dataset.theme === current);
@@ -696,6 +705,8 @@ $("quit").addEventListener("click", () => act($("quit"), "Closing…", async () 
 
 api("state").then(async (s) => {
   applyState(s);
+  $("install").hidden = s.installed;
+  if (s.problem) notify(s.problem);
   if (!s.url) return;
   $("url").value = s.url;
   drawOpen();

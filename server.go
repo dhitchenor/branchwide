@@ -37,6 +37,8 @@ type Server struct {
 	theme atomic.Value
 }
 
+const tokenHeader = "X-Branchwide-Token"
+
 type none struct{}
 
 type publicCredential struct {
@@ -58,6 +60,8 @@ type state struct {
 	Remember    bool               `json:"remember"`
 	Credentials []publicCredential `json:"credentials"`
 	SavedAt     string             `json:"savedAt"`
+	Installed   bool               `json:"installed"`
+	Problem     string             `json:"problem"`
 	CI          CIStatus           `json:"ci"`
 	Needs       map[string]string  `json:"needs"`
 	Limits      map[string]string  `json:"limits"`
@@ -76,6 +80,14 @@ func NewServer(app *App, host string, quit func()) *Server {
 	index = bytes.ReplaceAll(index, []byte("{{name}}"), []byte(html.EscapeString(appName)))
 	s.theme.Store(app.settings.Theme)
 	s.mux.Handle("GET /", http.FileServerFS(files))
+	// Not an API call, as those wait their turn behind a long fetch or push.
+	s.mux.HandleFunc("GET /build", func(w http.ResponseWriter, r *http.Request) {
+		if !s.authorised(r) {
+			http.Error(w, "missing or wrong token", http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(buildID))
+	})
 	s.mux.HandleFunc("GET /licenses/branchwide.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write(license)
@@ -171,6 +183,7 @@ func NewServer(app *App, host string, quit func()) *Server {
 	api(s, "squash-check", func(ctx context.Context, in struct{ Branches []string }) (any, error) {
 		return app.SquashCheck(ctx, in.Branches)
 	})
+	api(s, "install", func(ctx context.Context, _ none) (any, error) { return install() })
 	api(s, "quit", func(ctx context.Context, _ none) (any, error) {
 		quit()
 		return true, nil
@@ -185,7 +198,8 @@ func (s *Server) state() state {
 	a := s.app
 	out := state{URL: a.remote.URL, Kind: a.remote.Kind, Host: a.remote.Host, Default: a.def, Branches: a.branches,
 		Name: a.settings.Name, Email: a.settings.Email, Remember: a.settings.Remember,
-		Credentials: []publicCredential{}, SavedAt: a.settings.path, Needs: tokenNeeds, Limits: limits}
+		Credentials: []publicCredential{}, SavedAt: a.settings.path, Needs: tokenNeeds, Limits: limits,
+		Installed: isInstalledCopy(), Problem: missingGit()}
 	_, out.CI = a.forge()
 	for _, c := range a.settings.Credentials {
 		out.Credentials = append(out.Credentials, publicCredential{c.Kind, c.Host, c.Username, c.Service, c.Detected})
@@ -227,9 +241,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
 
+func (s *Server) authorised(r *http.Request) bool {
+	return subtle.ConstantTimeCompare([]byte(r.Header.Get(tokenHeader)), []byte(s.token)) == 1
+}
+
 func api[In any](s *Server, name string, fn func(context.Context, In) (any, error)) {
 	s.mux.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Branchwide-Token")), []byte(s.token)) != 1 {
+		if !s.authorised(r) {
 			http.Error(w, "missing or wrong token", http.StatusForbidden)
 			return
 		}

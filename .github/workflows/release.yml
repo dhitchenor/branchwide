@@ -95,6 +95,25 @@ jobs:
           curl --silent --show-error --fail --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:18765/ | grep '<h1>'
           kill $!
 
+      # Leaves the runner as it was, which shows that uninstalling works too.
+      - name: Install and uninstall
+        run: |
+          cd branchwide-*/
+          case "$RUNNER_OS" in
+            Linux) files=(~/.local/bin/branchwide ~/.local/share/applications/branchwide.desktop ~/.local/share/icons/hicolor/scalable/apps/branchwide.svg) ;;
+            macOS) files=(~/Applications/Branchwide.app/Contents/{MacOS/branchwide,Info.plist,Resources/branchwide.icns}) ;;
+            Windows) files=("$LOCALAPPDATA/Programs/branchwide/branchwide.exe" "$APPDATA/Microsoft/Windows/Start Menu/Programs/Branchwide.lnk") ;;
+          esac
+          ./branchwide -install
+          for file in "${files[@]}"; do test -f "$file"; done
+          if [ "$RUNNER_OS" = macOS ]; then
+            plutil -lint "${files[1]}"
+            codesign --verify --strict ~/Applications/Branchwide.app
+          fi
+          "${files[0]}" -version
+          "${files[0]}" -uninstall
+          for file in "${files[@]}"; do test ! -e "$file"; done
+
   publish:
     needs: check
     runs-on: ubuntu-latest

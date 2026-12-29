@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -24,6 +23,8 @@ const appName = "Branchwide"
 // Set by the release build.
 var version = "dev"
 
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --icon desktop/branchwide.ico --manifest cli
+
 func main() {
 	// git and ssh run this same binary to ask for a login; see session in git.go.
 	if os.Getenv(askpassEnv) != "" {
@@ -32,21 +33,33 @@ func main() {
 	port := flag.Int("port", 0, "port to listen on (default: any free port)")
 	noBrowser := flag.Bool("no-browser", false, "print the address instead of opening it")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	doInstall := flag.Bool("install", false, "add it to your applications menu, for this user only")
+	doUninstall := flag.Bool("uninstall", false, "undo -install, keeping your settings")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println("branchwide", version)
 		return
 	}
-	if err := run(*port, !*noBrowser); err != nil {
+	var message string
+	var err error
+	switch {
+	case *doInstall:
+		message, err = install()
+	case *doUninstall:
+		message, err = uninstall()
+	default:
+		err = run(*port, !*noBrowser)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "branchwide:", err)
 		os.Exit(1)
+	}
+	if message != "" {
+		fmt.Println(message)
 	}
 }
 
 func run(port int, browser bool) error {
-	if _, err := exec.LookPath("git"); err != nil {
-		return errors.New("the git program is needed but was not found on your PATH")
-	}
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return err
@@ -65,6 +78,14 @@ func run(port int, browser bool) error {
 	if err != nil {
 		return err
 	}
+	running := newRunningFile(app.configDir)
+	if address := running.find(); address != "" {
+		fmt.Printf("%s is already running at %s\n", appName, address)
+		if browser {
+			return openBrowser(address)
+		}
+		return nil
+	}
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return err
@@ -81,6 +102,10 @@ func run(port int, browser bool) error {
 	go func() { served <- srv.Serve(ln) }()
 
 	address := web.URL()
+	if err := running.write(address); err != nil {
+		return err
+	}
+	defer running.remove(address)
 	fmt.Printf("%s is running at %s\nPress Ctrl+C to stop it.\n", appName, address)
 	if browser {
 		if err := openBrowser(address); err != nil {
